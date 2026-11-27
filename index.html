@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STG 4th Ed. Clinical CDS App (v56)</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; padding: 14px; background: #f1f5f9; color: #0f172a; }
+    .app { max-width: 540px; margin: 0 auto; background: #fff; padding: 18px; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+    h1 { margin: 0 0 4px; font-size: 20px; color: #1d4ed8; }
+    .sub { margin: 0 0 12px; font-size: 12.5px; color: #475569; line-height: 1.4; }
+    .badge { display: inline-block; background: #dcfce7; color: #166534; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: bold; margin-bottom: 10px; }
+    .page-indicator { display: block; background: #e0f2fe; color: #0369a1; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: bold; margin-bottom: 14px; }
+    .card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 14px; background: #f8fafc; }
+    .card-green { border: 1px solid #99f6e4; background: #f0fdfa; }
+    .card h2, .card h3 { margin: 0 0 8px; font-size: 16px; color: #0f172a; }
+    .context-note { font-size: 12.5px; color: #475569; margin: 0 0 12px; line-height: 1.45; }
+    .counter-text { font-size: 13px; font-weight: bold; color: #0f766e; margin-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 4px; color: #334155; }
+    input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+    textarea { min-height: 68px; resize: vertical; }
+    button { width: 100%; padding: 12px 14px; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; margin-top: 8px; }
+    .btn-blue { background: #1d4ed8; color: #fff; }
+    .btn-teal { background: #0f766e; color: #fff; }
+    .btn-gray { background: #e2e8f0; color: #1e293b; }
+
+    .selectable-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .selectable-card.checked {
+      border-color: #1d4ed8;
+      background: #eff6ff;
+    }
+    .selectable-card input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      flex-shrink: 0;
+      accent-color: #1d4ed8;
+      cursor: pointer;
+    }
+    .item-label { font-size: 13.5px; color: #0f172a; line-height: 1.35; }
+    .item-sub { font-size: 11.5px; color: #64748b; margin-top: 3px; }
+
+    .inv-box {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .inv-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-weight: bold;
+      font-size: 14px;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+    .inv-header input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+      accent-color: #1d4ed8;
+      flex-shrink: 0;
+    }
+    .exp-label {
+      font-size: 12.5px;
+      font-weight: bold;
+      color: #0369a1;
+      margin: 6px 0 8px;
+    }
+    .exp-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .exp-option.selected {
+      border-color: #0f766e;
+      background: #f0fdfa;
+      font-weight: bold;
+    }
+    .exp-option input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin-top: 1px;
+      accent-color: #0f766e;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .result-box {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .hidden { display: none; }
+    ul { margin: 6px 0 12px 20px; }
+    li { margin-bottom: 4px; font-size: 13.5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>STG 4th Ed. Clinical CDS App</h1>
+    <p class="sub">Web + App Ready • Ethiopian STG 4th Edition Teaching & Clinical Decision Support</p>
+    <div class="badge" id="caseCounter">Cases Completed: 105</div>
+    <div class="page-indicator" id="pageBanner">Page 1 • 4-Page Guided Flow OR 2-Page Direct Diagnosis</div>
+
+    <!-- ==================== PAGE 1 ==================== -->
+    <div id="page1">
+      <div class="card">
+        <h3>1. Patient Demographics, Ward & Clinical Presentation (4-Page Flow)</h3>
+        <div class="grid" style="margin-bottom:10px;">
+          <div><label>Age (Optional)</label><input id="age" placeholder="e.g. 26 or 4 months" /></div>
+          <div><label>Weight kg (Optional)</label><input id="weight" placeholder="e.g. 55 or 12" /></div>
+          <div><label>Sex (Optional)</label><select id="sex"><option>Not specified</option><option>Male</option><option>Female</option></select></div>
+          <div><label>Ward / Section</label><select id="ward"><option>Auto / All Wards</option><option>Medical</option><option>Surgical</option><option>Pediatrics</option><option>Obs/Gyn</option><option>Psychiatry</option></select></div>
+        </div>
+        <div class="grid" style="margin-bottom:10px;">
+          <div><label>BP (mmHg)</label><input id="bp" placeholder="e.g. 110/70" /></div>
+          <div><label>PR / RR</label><input id="prrr" placeholder="e.g. 88 / 16" /></div>
+        </div>
+        <div class="grid" style="margin-bottom:10px;">
+          <div><label>Temp (°C)</label><input id="temp" placeholder="e.g. 38.4" /></div>
+          <div><label>SpO2 (%)</label><input id="spo2" placeholder="e.g. 96" /></div>
+        </div>
+        <label>Chief Complaint & Initial Symptoms</label>
+        <textarea id="complaintInput" placeholder="e.g. joint pain, fever, cough, headache, abdominal pain, rash..."></textarea>
+        <label style="margin-top:8px;">Duration</label>
+        <input id="durationInput" placeholder="e.g. 2 days, 3 weeks" />
+        <button class="btn-blue" onclick="goToPage2()">Continue → Page 2 (Signs & Symptoms Leading to Diagnosis)</button>
+      </div>
+
+      <div class="card card-green">
+        <h3>2. Direct Diagnosis (2-Page Shortcut)</h3>
+        <label>Enter Diagnosis Directly</label>
+        <input id="directDiagInput" list="diagOptions" placeholder="e.g. Rheumatoid Arthritis, Malaria, Tuberculosis..." />
+        <datalist id="diagOptions"></datalist>
+        <label style="margin-top:8px;">Duration / Notes (Optional)</label>
+        <input id="notesInput" placeholder="e.g. 3 days, adult..." />
+        <button class="btn-teal" onclick="goTo2PageTreatment()">Direct Diagnosis Enter → (Page 2: Treatment)</button>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 2: DIAGNOSIS-LEADING SIGNS & SYMPTOMS ==================== -->
+    <div id="page2" class="hidden">
+      <div class="card">
+        <h2>Signs & Symptoms Leading to a Diagnosis</h2>
+        <p class="context-note" id="p2ContextNote"></p>
+        <div class="counter-text" id="markedSymptomsCounter">Marked Signs/Symptoms: 0 (Mark signs/symptoms pointing to a diagnosis)</div>
+        <div id="symptomsListContainer"></div>
+        <button class="btn-blue" onclick="goToPage3()">Confirm Signs & Symptoms → Page 3 (Investigations & Expected Results)</button>
+        <button class="btn-gray" onclick="goToPage1()">← Back to Page 1</button>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 3: INVESTIGATIONS & MULTI-SELECT EXPECTED RESULTS ==================== -->
+    <div id="page3" class="hidden">
+      <div class="card">
+        <h2>Investigations & Expected Results</h2>
+        <p class="context-note" id="p3ContextNote"></p>
+        <div class="counter-text" id="clickedResultsCounter">Clicked Expected Results: 0 (Select one or more expected results per investigation)</div>
+        <div id="investigationsListContainer"></div>
+        <label style="margin-top:10px;">Additional Investigation / Result (Optional)</label>
+        <input id="extraInvInput" placeholder="e.g. CBC, Urinalysis, Chest X-ray..." />
+        <button class="btn-blue" onclick="goToPage4()">Generate Diagnosis & Treatment → Page 4</button>
+        <button class="btn-gray" onclick="goToPage2()">← Back to Page 2</button>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 4: FINAL DIAGNOSIS & TREATMENT ==================== -->
+    <div id="page4" class="hidden">
+      <div id="page4ResultBox" class="result-box"></div>
+      <button class="btn-blue" onclick="goToPage3()">← Back to Page 3 (Investigations)</button>
+      <button class="btn-teal" onclick="goToPage1()">Start New Case (Page 1)</button>
+    </div>
+
+    <!-- ==================== 2-PAGE FLOW: PAGE 2 (TREATMENT OPTIONS) ==================== -->
+    <div id="page2Direct" class="hidden">
+      <div id="directTreatmentBox" class="result-box"></div>
+      <button class="btn-teal" onclick="goToPage1()">← Back to Page 1 (New Diagnosis)</button>
+    </div>
+  </div>
+
+  <script type="module">
+    let allEntries = [];
+
+    try {
+      const m1 = await import("./stg4Entries_87_266.js");
+      if (Array.isArray(m1.stg4Entries_87_266)) allEntries = allEntries.concat(m1.stg4Entries_87_266);
+    } catch (e) {
+      console.warn("stg4Entries_87_266.js not loaded:", e);
+    }
+
+    try {
+      const m2 = await import("./stg4Entries_270_500.js");
+      if (Array.isArray(m2.stg4Entries_270_500)) allEntries = allEntries.concat(m2.stg4Entries_270_500);
+    } catch (e) {
+      console.warn("stg4Entries_270_500.js not loaded:", e);
+    }
+
+    // Fallback clinical knowledge base if external .js files are not yet loaded
+    if (!allEntries.length) {
+      allEntries = [
+        {
+          id: "STG-RA",
+          diagnosis: "Rheumatoid Arthritis",
+          chapter: "Musculoskeletal & Joint Disorders",
+          pages: "STG 4th Ed.",
+          complaints: ["joint pain", "joint swelling", "morning stiffness", "fatigue", "hand pain", "wrist pain"],
+          leadingSymptoms: [
+            "Symmetric pain and swelling of small hand/foot joints",
+            "Morning stiffness lasting >= 30–60 minutes",
+            "Fatigue or low-grade constitutional symptoms",
+            "Rheumatoid nodules or functional limitation"
+          ],
+          investigations: [
+            "Rheumatoid Factor (RF) & Anti-CCP",
+            "ESR, CRP & Hand/Wrist X-ray",
+            "Serum Creatinine, Urea & eGFR"
+          ],
+          firstLinePharm: ["Methotrexate (with folic acid supplementation)", "NSAIDs or short-course low-dose prednisolone for symptom control"],
+          secondLinePharm: ["Leflunomide or Sulfasalazine per specialist guidance"],
+          nonPharm: ["Joint protection, physical therapy, and range-of-motion exercises", "Patient education on adherence and regular monitoring"]
+        },
+        {
+          id: "STG-MAL",
+          diagnosis: "Malaria (Uncomplicated / Severe)",
+          chapter: "Communicable Diseases",
+          pages: "STG 4th Ed.",
+          complaints: ["fever", "chills", "rigors", "headache", "sweating", "malaise"],
+          leadingSymptoms: [
+            "Paroxysms of fever with chills, rigors, and sweating",
+            "Headache, myalgia, arthralgia, or nausea/vomiting",
+            "Pallor, splenomegaly, or jaundice on examination",
+            "Danger signs (prostration, altered consciousness, severe anemia, respiratory distress)"
+          ],
+          investigations: [
+            "Blood Film Microscopy (Thick & Thin Smear) or Malaria RDT",
+            "Complete Blood Count (CBC / Hemoglobin)",
+            "Random Blood Glucose & Serum Creatinine (if severe)"
+          ],
+          firstLinePharm: ["Artemether-Lumefantrine (AL) for uncomplicated P. falciparum", "Chloroquine (if confirmed P. vivax per national protocol); IV Artesunate for severe malaria"],
+          secondLinePharm: ["Oral quinine + doxycycline/clindamycin when AL is contraindicated or unavailable"],
+          nonPharm: ["Antipyretic care (paracetamol) and tepid sponging for high fever", "Adequate hydration and insecticide-treated bed net prevention"]
+        },
+        {
+          id: "STG-TB",
+          diagnosis: "Pulmonary Tuberculosis",
+          chapter: "Respiratory & Communicable Diseases",
+          pages: "STG 4th Ed.",
+          complaints: ["cough", "fever", "night sweats", "weight loss", "hemoptysis", "chest pain"],
+          leadingSymptoms: [
+            "Cough lasting >= 2 weeks (productive or dry)",
+            "Evening fever, drenching night sweats, or unexplained weight loss",
+            "Hemoptysis or pleuritic chest pain",
+            "Contact history or lymphadenopathy"
+          ],
+          investigations: [
+            "Sputum Xpert MTB/RIF or AFB Microscopy / Culture",
+            "Chest X-ray (PA view)",
+            "HIV Counseling & Testing, Baseline LFTs & Renal Function"
+          ],
+          firstLinePharm: ["Standard 6-month anti-TB regimen (2RHZE / 4RH) with pyridoxine per national TB guidelines"],
+          secondLinePharm: ["Drug-resistant TB (DR-TB) regimen per DST/Xpert result and DR-TB panel"],
+          nonPharm: ["Infection control / cough hygiene and nutritional support", "DOTS adherence counseling and follow-up sputum monitoring"]
+        }
+      ];
+    }
+
+    const dataList = document.getElementById("diagOptions");
+    const counterEl = document.getElementById("caseCounter");
+    const pageBanner = document.getElementById("pageBanner");
+    let completedCases = 105;
+
+    let state = {
+      age: "",
+      weight: "",
+      sex: "Not specified",
+      ward: "Auto / All Wards",
+      bp: "",
+      prrr: "",
+      temp: "",
+      spo2: "",
+      complaint: "",
+      duration: "",
+      candidateEntries: [],
+      generatedSymptoms: [],
+      selectedSymptoms: new Set(),
+      generatedInvestigations: [],
+      selectedExpectedResults: {} // { [invIndex]: Set<string> }
+    };
+
+    allEntries.forEach((item) => {
+      const opt = document.createElement("option");
+      opt.value = `${item.id} - ${item.diagnosis}`;
+      dataList.appendChild(opt);
+    });
+
+    function setActiveSection(id, banner) {
+      ["page1", "page2", "page3", "page4", "page2Direct"].forEach((sec) => {
+        document.getElementById(sec).classList.add("hidden");
+      });
+      document.getElementById(id).classList.remove("hidden");
+      pageBanner.textContent = banner;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function listHtml(arr) {
+      return Array.isArray(arr) && arr.length
+        ? `<ul>${arr.map((x) => `<li>${x}</li>`).join("")}</ul>`
+        : "<p>Per STG 4th Edition protocol and clinical judgment.</p>";
+    }
+
+    function rankEntriesFromPage1() {
+      const text = `${state.complaint} ${state.duration} ${state.ward} ${state.temp}`.toLowerCase();
+      const words = text.split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+
+      const scored = allEntries.map((entry) => {
+        let score = 0;
+        const diag = (entry.diagnosis || "").toLowerCase();
+        const comps = (entry.complaints || []).join(" ").toLowerCase();
+        const syms = (entry.leadingSymptoms || []).join(" ").toLowerCase();
+
+        words.forEach((w) => {
+          if (diag.includes(w)) score += 4;
+          if (comps.includes(w)) score += 3;
+          if (syms.includes(w)) score += 2;
+        });
+
+        const tempNum = parseFloat(state.temp);
+        if (!isNaN(tempNum) && tempNum >= 38.0 && (comps.includes("fever") || syms.includes("fever"))) {
+          score += 2;
+        }
+
+        return { entry, score };
+      });
+
+      const matched = scored.filter((s) => s.score > 0).sort((a, b) => b.score - a.score);
+      return (matched.length ? matched : scored).slice(0, 5).map((s) => s.entry);
+    }
+
+    function buildDiagnosisLeadingSymptoms(candidates) {
+      const list = [];
+      const seen = new Set();
+
+      candidates.forEach((entry) => {
+        const specificList = Array.isArray(entry.leadingSymptoms) && entry.leadingSymptoms.length
+          ? entry.leadingSymptoms
+          : (entry.complaints || []).map((c) => `Clinical feature consistent with ${entry.diagnosis}: ${c}`);
+
+        specificList.forEach((sym) => {
+          const key = sym.toLowerCase();
+          if (!seen.has(key) && list.length < 8) {
+            seen.add(key);
+            list.push({ text: sym, targetDiagnosis: entry.diagnosis });
+          }
+        });
+      });
+
+      return list;
+    }
+
+    window.goToPage2 = function () {
+      state.age = document.getElementById("age").value.trim();
+      state.weight = document.getElementById("weight").value.trim();
+      state.sex = document.getElementById("sex").value;
+      state.ward = document.getElementById("ward").value;
+      state.bp = document.getElementById("bp").value.trim();
+      state.prrr = document.getElementById("prrr").value.trim();
+      state.temp = document.getElementById("temp").value.trim();
+      state.spo2 = document.getElementById("spo2").value.trim();
+      state.complaint = document.getElementById("complaintInput").value.trim();
+      state.duration = document.getElementById("durationInput").value.trim();
+
+      state.candidateEntries = rankEntriesFromPage1();
+      state.generatedSymptoms = buildDiagnosisLeadingSymptoms(state.candidateEntries);
+      state.selectedSymptoms.clear();
+
+      const p1Summary = state.complaint ? `"${state.complaint}"` : `"General presentation"`;
+      const durText = state.duration ? `Duration: ${state.duration}` : "Duration not specified";
+      document.getElementById("p2ContextNote").textContent =
+        `Considering Page 1 (${p1Summary}, ${durText}; Ward: ${state.ward}) — select signs/symptoms that point to a specific diagnosis.`;
+
+      renderPage2Symptoms();
+      setActiveSection("page2", "4-Page Flow • Page 2 of 4 (Diagnosis-Leading Signs & Symptoms)");
+    };
+
+    function renderPage2Symptoms() {
+      document.getElementById("markedSymptomsCounter").textContent =
+        `Marked Signs/Symptoms: ${state.selectedSymptoms.size} (Mark signs/symptoms pointing to a diagnosis)`;
+
+      const container = document.getElementById("symptomsListContainer");
+      container.innerHTML = state.generatedSymptoms
+        .map((item, idx) => {
+          const isChecked = state.selectedSymptoms.has(idx);
+          return `
+            <div class="selectable-card ${isChecked ? "checked" : ""}" onclick="toggleSymptom(${idx})">
+              <input type="checkbox" ${isChecked ? "checked" : ""} onclick="event.stopPropagation(); toggleSymptom(${idx});" />
+              <div>
+                <div class="item-label">${item.text}</div>
+                <div class="item-sub">Points toward: ${item.targetDiagnosis}</div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    window.toggleSymptom = function (idx) {
+      if (state.selectedSymptoms.has(idx)) {
+        state.selectedSymptoms.delete(idx);
+      } else {
+        state.selectedSymptoms.add(idx);
+      }
+      renderPage2Symptoms();
+    };
+
+    function expectedOptionsForInvestigation(invText) {
+      const l = invText.toLowerCase();
+      if (l.includes("rf") || l.includes("anti-ccp") || l.includes("rheumatoid")) {
+        return [
+          "Positive RF and/or Anti-CCP",
+          "Seronegative pending clinical/imaging review"
+        ];
+      }
+      if (l.includes("esr") || l.includes("crp") || l.includes("x-ray") || l.includes("ray")) {
+        return [
+          "Elevated ESR/CRP or periarticular osteopenia/erosions",
+          "Mildly elevated markers with early joint changes"
+        ];
+      }
+      if (l.includes("creatinine") || l.includes("urea") || l.includes("egfr") || l.includes("renal")) {
+        return [
+          "Rising serum creatinine/urea or falling eGFR",
+          "Stable or baseline renal function"
+        ];
+      }
+      if (l.includes("malaria") || l.includes("smear") || l.includes("rdt")) {
+        return [
+          "Positive for Plasmodium falciparum / vivax",
+          "Negative / repeat smear if clinically suspected"
+        ];
+      }
+      if (l.includes("sputum") || l.includes("xpert") || l.includes("afb")) {
+        return [
+          "MTB detected / AFB positive",
+          "MTB not detected / AFB negative"
+        ];
+      }
+      return [
+        "Abnormal / positive finding supporting diagnosis",
+        "Normal or equivocal finding requiring correlation"
+      ];
+    }
+
+    function scoreEntriesWithPage2() {
+      const chosenSymptomTexts = Array.from(state.selectedSymptoms)
+        .map((i) => state.generatedSymptoms[i]?.text || "")
+        .join(" ")
+        .toLowerCase();
+
+      return state.candidateEntries
+        .map((entry) => {
+          let score = 1;
+          const entrySyms = (entry.leadingSymptoms || []).join(" ").toLowerCase();
+          const diag = (entry.diagnosis || "").toLowerCase();
+          const words = chosenSymptomTexts.split(/[^a-z0-9]+/).filter((w) => w.length > 3);
+          words.forEach((w) => {
+            if (entrySyms.includes(w)) score += 3;
+            if (diag.includes(w)) score += 2;
+          });
+          return { entry, score };
+        })
+        .sort((a, b) => b.score - a.score)
+        .map((x) => x.entry);
+    }
+
+    window.goToPage3 = function () {
+      const refinedCandidates = scoreEntriesWithPage2();
+      const invSet = new Set();
+
+      refinedCandidates.slice(0, 3).forEach((entry) => {
+        (entry.investigations || []).forEach((inv) => invSet.add(inv));
+      });
+
+      state.generatedInvestigations = Array.from(invSet).slice(0, 6);
+      state.selectedExpectedResults = {};
+      state.generatedInvestigations.forEach((_, idx) => {
+        state.selectedExpectedResults[idx] = new Set();
+      });
+
+      document.getElementById("p3ContextNote").textContent =
+        `Analysis of Page 1 & Page 2 (${state.selectedSymptoms.size} marked sign(s)/symptom(s)) — click one or more Expected Result options under each investigation.`;
+
+      renderPage3Investigations();
+      setActiveSection("page3", "4-Page Flow • Page 3 of 4 (Investigations & Expected Results)");
+    };
+
+    function countClickedExpectedResults() {
+      return Object.values(state.selectedExpectedResults).reduce((sum, setObj) => sum + setObj.size, 0);
+    }
+
+    function renderPage3Investigations() {
+      const totalClicked = countClickedExpectedResults();
+      document.getElementById("clickedResultsCounter").textContent =
+        `Clicked Expected Results: ${totalClicked} (Click one or more expected results per investigation)`;
+
+      const container = document.getElementById("investigationsListContainer");
+      container.innerHTML = state.generatedInvestigations
+        .map((inv, invIdx) => {
+          const opts = expectedOptionsForInvestigation(inv);
+          const chosenSet = state.selectedExpectedResults[invIdx] || new Set();
+          const hasAnyChoice = chosenSet.size > 0;
+
+          const optionsHtml = opts
+            .map((optText, optIdx) => {
+              const isSelected = chosenSet.has(optText);
+              return `
+                <div class="exp-option ${isSelected ? "selected" : ""}" onclick="toggleExpectedResult(${invIdx}, ${optIdx})">
+                  <input type="checkbox" ${isSelected ? "checked" : ""} onclick="event.stopPropagation(); toggleExpectedResult(${invIdx}, ${optIdx});" />
+                  <span>${optText}</span>
+                </div>
+              `;
+            })
+            .join("");
+
+          return `
+            <div class="inv-box">
+              <div class="inv-header">
+                <input type="checkbox" ${hasAnyChoice ? "checked" : ""} disabled />
+                <span>Investigation ${invIdx + 1}: ${inv}</span>
+              </div>
+              <div class="exp-label">Expected Result Options (Click to select one or more):</div>
+              ${optionsHtml}
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    window.toggleExpectedResult = function (invIdx, optIdx) {
+      const opts = expectedOptionsForInvestigation(state.generatedInvestigations[invIdx]);
+      const optText = opts[optIdx];
+      if (!state.selectedExpectedResults[invIdx]) {
+        state.selectedExpectedResults[invIdx] = new Set();
+      }
+      if (state.selectedExpectedResults[invIdx].has(optText)) {
+        state.selectedExpectedResults[invIdx].delete(optText);
+      } else {
+        state.selectedExpectedResults[invIdx].add(optText);
+      }
+      renderPage3Investigations();
+    };
+
+    window.goToPage4 = function () {
+      const extraInv = document.getElementById("extraInvInput").value.trim();
+      const allChosenResults = [];
+
+      Object.entries(state.selectedExpectedResults).forEach(([idxStr, setObj]) => {
+        const invName = state.generatedInvestigations[Number(idxStr)];
+        setObj.forEach((resText) => {
+          allChosenResults.push({ investigation: invName, result: resText });
+        });
+      });
+
+      const resultsCombinedText = allChosenResults.map((r) => `${r.investigation} ${r.result}`).join(" ").toLowerCase();
+      const rankedFinal = scoreEntriesWithPage2()
+        .map((entry) => {
+          let bonus = 0;
+          const d = (entry.diagnosis || "").toLowerCase();
+          if (resultsCombinedText.includes("rf") && d.includes("rheumatoid")) bonus += 6;
+          if (resultsCombinedText.includes("esr") && d.includes("rheumatoid")) bonus += 4;
+          if (resultsCombinedText.includes("plasmodium") && d.includes("malaria")) bonus += 6;
+          if (resultsCombinedText.includes("mtb") && d.includes("tuberculosis")) bonus += 6;
+          return { entry, score: bonus };
+        })
+        .sort((a, b) => b.score - a.score);
+
+      const finalDiagnosisEntry = (rankedFinal[0] && rankedFinal[0].entry) || state.candidateEntries[0] || allEntries[0];
+
+      completedCases += 1;
+      counterEl.textContent = `Cases Completed: ${completedCases}`;
+
+      const markedSymList = Array.from(state.selectedSymptoms).map((i) => state.generatedSymptoms[i]?.text);
+      const resultsListHtml = allChosenResults.length
+        ? `<ul>${allChosenResults.map((r) => `<li><strong>${r.investigation}:</strong> ${r.result}</li>`).join("")}</ul>`
+        : "<p>No expected result clicked (based on Page 1 & Page 2 clinical signs/symptoms).</p>";
+
+      document.getElementById("page4ResultBox").innerHTML = `
+        <h3>Diagnosis: ${finalDiagnosisEntry.id} — ${finalDiagnosisEntry.diagnosis}</h3>
+        <p><strong>Chapter:</strong> ${finalDiagnosisEntry.chapter} | <strong>Reference:</strong> ${finalDiagnosisEntry.pages}</p>
+        <p><strong>Page 1 & 2 Summary:</strong> Complaint: ${state.complaint || "General presentation"} | Duration: ${state.duration || "N/A"} | Vitals: BP ${state.bp || "N/A"}, Temp ${state.temp || "N/A"}°C, SpO2 ${state.spo2 || "N/A"}%</p>
+        <strong>Marked Signs & Symptoms (Page 2):</strong>
+        ${listHtml(markedSymList)}
+        <strong>Selected Expected Investigation Results (Page 3):</strong>
+        ${resultsListHtml}
+        ${extraInv ? `<p><strong>Additional Investigation Note:</strong> ${extraInv}</p>` : ""}
+        <strong>1st-Line Pharmacologic Treatment:</strong>
+        ${listHtml(finalDiagnosisEntry.firstLinePharm)}
+        <strong>2nd-Line / Alternative Treatment:</strong>
+        ${listHtml(finalDiagnosisEntry.secondLinePharm)}
+        <strong>Non-Pharmacologic Care:</strong>
+        ${listHtml(finalDiagnosisEntry.nonPharm)}
+      `;
+
+      setActiveSection("page4", "4-Page Flow • Page 4 of 4 (Diagnosis & Treatment)");
+    };
+
+    window.goTo2PageTreatment = function () {
+      const raw = document.getElementById("directDiagInput").value.trim().toLowerCase();
+      const notes = document.getElementById("notesInput").value.trim();
+      if (!raw) {
+        alert("Please enter a diagnosis.");
+        return;
+      }
+
+      const match = allEntries.find((item) => {
+        const full = `${item.id} - ${item.diagnosis}`.toLowerCase();
+        return full === raw || (item.diagnosis && item.diagnosis.toLowerCase().includes(raw)) || (item.id && item.id.toLowerCase() === raw);
+      });
+
+      if (!match) {
+        alert(`No matching diagnosis found for "${raw}". Try Rheumatoid Arthritis, Malaria, or Tuberculosis.`);
+        return;
+      }
+
+      completedCases += 1;
+      counterEl.textContent = `Cases Completed: ${completedCases}`;
+
+      document.getElementById("directTreatmentBox").innerHTML = `
+        <h3>Treatment Options — ${match.id} ${match.diagnosis}</h3>
+        <p><strong>Chapter:</strong> ${match.chapter} | <strong>Reference:</strong> ${match.pages}</p>
+        ${notes ? `<p><strong>Notes / Duration:</strong> ${notes}</p>` : ""}
+        <strong>1st-Line Pharmacologic Treatment:</strong>
+        ${listHtml(match.firstLinePharm)}
+        <strong>2nd-Line / Alternative Treatment:</strong>
+        ${listHtml(match.secondLinePharm)}
+        <strong>Non-Pharmacologic Treatment Options:</strong>
+        ${listHtml(match.nonPharm)}
+      `;
+
+      setActiveSection("page2Direct", "2-Page Flow • Page 2 of 2 (Treatment Options)");
+    };
+
+    window.goToPage1 = function () {
+      setActiveSection("page1", "Page 1 • 4-Page Guided Flow OR 2-Page Direct Diagnosis");
+    };
+  </script>
+</body>
+</html>
